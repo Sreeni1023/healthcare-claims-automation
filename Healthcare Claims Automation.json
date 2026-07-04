@@ -1,0 +1,353 @@
+{
+  "name": "Healthcare Claims Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -624,
+        -224
+      ],
+      "id": "dcdd7ed2-eece-43d0-9582-bf242178db17",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1FVhKdBQs2TZoVy9f1Zdxl0AZ3WqKHBC4os_Y4nfIKes",
+          "mode": "list",
+          "cachedResultName": "Healthcare Claims Automation System",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1FVhKdBQs2TZoVy9f1Zdxl0AZ3WqKHBC4os_Y4nfIKes/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Claims Tracker",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1FVhKdBQs2TZoVy9f1Zdxl0AZ3WqKHBC4os_Y4nfIKes/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -464,
+        -224
+      ],
+      "id": "77e67056-1305-4bb8-88f3-9c73ad879737",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "eeNmw8d4cdQOiiHg",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "9f3d6090-9f54-40cc-b1e3-b9dfe7ac3fc1",
+              "leftValue": "={{ $json.Status }}",
+              "rightValue": "Denied",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -288,
+        -224
+      ],
+      "id": "84533c2a-b946-405e-9bef-8ce52808fe34",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer "YOUR_GROQ_API_KEY_HERE""
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"llama-3.3-70b-versatile\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"Analyze denied healthcare claim. Claim ID: CLM001, Patient: Ravi Kumar, Amount: 45000, Denial Reason: Insurance Lapsed. Give: 1) Denial category 2) Recommended action 3) Appeal chances High/Medium/Low\"\n    }\n  ],\n  \"max_tokens\": 200\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -144,
+        -384
+      ],
+      "id": "b1975f4a-7cd3-4912-b33b-3664ec60182a",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "claims",
+          "mode": "list",
+          "cachedResultName": "claims"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "patient_name": "Ravi Kumar",
+            "denial_reason": "Insurance Lapsed",
+            "amount": 45000,
+            "ai_analysis": "={{ $json.choices[0].message.content }}",
+            "status": "Denied",
+            "cpt_code": "CLM001 ",
+            "member_id": "=MBR001",
+            "claim_id": "CLM001"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "claim_id",
+              "displayName": "claim_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "submitted_at",
+              "displayName": "submitted_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "member_id",
+              "displayName": "member_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "patient_name",
+              "displayName": "patient_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "cpt_code",
+              "displayName": "cpt_code",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "denial_reason",
+              "displayName": "denial_reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ai_analysis",
+              "displayName": "ai_analysis",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "amount",
+              "displayName": "amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        16,
+        -384
+      ],
+      "id": "4010fa59-8c02-4fd9-b633-4e2a40ef8464",
+      "name": "Insert rows in a table",
+      "credentials": {
+        "postgres": {
+          "id": "r1yXVamBwsoKt8xa",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "dsreeniverse@gmail.com",
+        "subject": "DENIED CLAIM ALERT - CLM001 - Ravi Kumar",
+        "message": "=<h2>🚨 Claim Denial Alert</h2> <p><b>Claim ID:</b> CLM001</p> <p><b>Patient:</b> Ravi Kumar</p> <p><b>Amount:</b> ₹45,000</p> <p><b>Denial Reason:</b> Insurance Lapsed</p> <hr> <h3>AI Analysis:</h3> <p>{{ $json.ai_analysis }}</p>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        224,
+        -384
+      ],
+      "id": "154747ff-9846-4daf-b296-2b730cd6135f",
+      "name": "Send a message",
+      "webhookId": "19d0a017-9eae-49ff-b580-bbea8e6268a1",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "HQ0mrmKe9oLHDixy",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Insert rows in a table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert rows in a table": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "97e04b12-31c4-457e-be87-12e582663ae9",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "5022ee8e75238bc666d4d86ccb4127d3d1808304a8f8a5cb561eac3a9a9b68e9"
+  },
+  "id": "NTwFcptWmAz97ZIe",
+  "tags": []
+}
